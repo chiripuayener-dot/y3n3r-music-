@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Y3N3R-MUSIC</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0a0a0f; color: #fff; min-height: 100vh; }
+    #auth-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; background: linear-gradient(135deg, #0a0a0f 0%, #1a0a2e 100%); }
+    .logo { font-size: 2.5rem; font-weight: 900; letter-spacing: 2px; background: linear-gradient(90deg, #a855f7, #ec4899, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 8px; }
+    .logo-sub { color: #888; font-size: 0.9rem; margin-bottom: 40px; }
+    .auth-card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 32px; width: 100%; max-width: 380px; backdrop-filter: blur(10px); }
+    .auth-tabs { display: flex; margin-bottom: 24px; border-radius: 10px; overflow: hidden; background: rgba(255,255,255,0.05); }
+    .auth-tab { flex: 1; padding: 10px; text-align: center; cursor: pointer; font-size: 0.9rem; transition: all 0.2s; border: none; background: none; color: #888; }
+    .auth-tab.active { background: linear-gradient(90deg, #a855f7, #ec4899); color: #fff; font-weight: 700; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 0.8rem; color: #888; margin-bottom: 6px; }
+    .form-group input { width: 100%; padding: 12px 16px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: #fff; font-size: 0.95rem; outline: none; transition: border 0.2s; }
+    .form-group input:focus { border-color: #a855f7; }
+    .btn-primary { width: 100%; padding: 13px; background: linear-gradient(90deg, #a855f7, #ec4899); border: none; border-radius: 10px; color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; transition: opacity 0.2s; margin-top: 4px; }
+    .btn-primary:hover { opacity: 0.85; }
+    .divider { text-align: center; color: #555; margin: 16px 0; font-size: 0.85rem; }
+    .btn-google { width: 100%; padding: 13px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; color: #fff; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: background 0.2s; }
+    .btn-google:hover { background: rgba(255,255,255,0.12); }
+    .forgot-link { text-align: center; margin-top: 14px; }
+    .forgot-link a { color: #a855f7; font-size: 0.85rem; cursor: pointer; text-decoration: none; }
+    .auth-msg { text-align: center; margin-top: 12px; font-size: 0.85rem; min-height: 18px; }
+    .auth-msg.error { color: #f87171; }
+    .auth-msg.success { color: #34d399; }
+    #app-screen { display: none; flex-direction: column; min-height: 100vh; padding-bottom: 80px; }
+    .header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; background: rgba(10,10,15,0.95); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 100; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .header-logo { font-size: 1.3rem; font-weight: 900; letter-spacing: 1px; background: linear-gradient(90deg, #a855f7, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #a855f7, #ec4899); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+    .search-bar { padding: 12px 20px; background: rgba(10,10,15,0.9); position: sticky; top: 61px; z-index: 99; }
+    .search-input-wrap { position: relative; }
+    .search-input-wrap input { width: 100%; padding: 11px 16px 11px 42px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; color: #fff; font-size: 0.9rem; outline: none; transition: border 0.2s; }
+    .search-input-wrap input:focus { border-color: #a855f7; }
+    .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #555; }
+    .section { padding: 20px 20px 8px; }
+    .section-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+    .see-all { font-size: 0.8rem; color: #a855f7; cursor: pointer; font-weight: 400; }
+    .categories { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    .categories::-webkit-scrollbar { display: none; }
+    .category-chip { padding: 8px 18px; border-radius: 20px; white-space: nowrap; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.08); color: #aaa; }
+    .category-chip.active { background: linear-gradient(90deg, #a855f7, #ec4899); border-color: transparent; color: #fff; font-weight: 600; }
+    .songs-grid { display: flex; flex-direction: column; gap: 4px; }
+    .song-card { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 12px; cursor: pointer; transition: background 0.2s; }
+    .song-card:hover, .song-card.active { background: rgba(168,85,247,0.12); }
+    .song-thumb { width: 50px; height: 50px; border-radius: 10px; background: linear-gradient(135deg, #a855f7, #ec4899); display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; overflow: hidden; }
+    .song-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .song-info { flex: 1; min-width: 0; }
+    .song-title { font-weight: 600; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .song-artist { color: #888; font-size: 0.8rem; margin-top: 2px; }
+    .song-actions { display: flex; align-items: center; gap: 8px; }
+    .btn-download { background: none; border: none; color: #555; cursor: pointer; font-size: 1.1rem; transition: color 0.2s; }
+    .btn-download:hover { color: #a855f7; }
+    .albums-row { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+    .albums-row::-webkit-scrollbar { display: none; }
+    .album-card { flex-shrink: 0; width: 130px; cursor: pointer; transition: transform 0.2s; }
+    .album-card:hover { transform: scale(1.03); }
+    .album-cover { width: 130px; height: 130px; border-radius: 14px; background: linear-gradient(135deg, #1e1b4b, #4c1d95); display: flex; align-items: center; justify-content: center; font-size: 2.5rem; margin-bottom: 8px; overflow: hidden; }
+    .album-cover img { width: 100%; height: 100%; object-fit: cover; }
+    .album-name { font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .album-artist { font-size: 0.75rem; color: #888; margin-top: 2px; }
+    .upload-btn { margin: 0 20px 20px; padding: 14px; background: linear-gradient(90deg, #a855f7, #ec4899); border: none; border-radius: 14px; color: #fff; font-size: 0.95rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: opacity 0.2s; }
+    .upload-btn:hover { opacity: 0.85; }
+    #player { position: fixed; bottom: 60px; left: 0; right: 0; background: rgba(20,10,40,0.97); backdrop-filter: blur(20px); border-top: 1px solid rgba(168,85,247,0.2); padding: 12px 20px; display: none; z-index: 200; }
+    .player-info { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .player-thumb { width: 44px; height: 44px; border-radius: 10px; background: linear-gradient(135deg, #a855f7, #ec4899); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; overflow: hidden; }
+    .player-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .player-text { flex: 1; min-width: 0; }
+    .player-title { font-weight: 700; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .player-artist { color: #888; font-size: 0.8rem; }
+    .player-controls { display: flex; align-items: center; justify-content: center; gap: 24px; }
+    .ctrl-btn { background: none; border: none; color: #aaa; cursor: pointer; font-size: 1.3rem; transition: color 0.2s; }
+    .ctrl-btn:hover { color: #fff; }
+    .ctrl-btn.play { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; }
+    .progress-bar { margin: 10px 0 4px; }
+    .progress-track { width: 100%; height: 3px; background: rgba(255,255,255,0.1); border-radius: 2px; cursor: pointer; position: relative; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #a855f7, #ec4899); border-radius: 2px; width: 0%; transition: width 0.5s linear; }
+    .progress-times { display: flex; justify-content: space-between; font-size: 0.72rem; color: #555; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(10,10,15,0.97); backdrop-filter: blur(10px); border-top: 1px solid rgba(255,255,255,0.06); display: flex; z-index: 300; }
+    .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 10px 0; cursor: pointer; transition: color 0.2s; color: #555; font-size: 0.68rem; gap: 4px; border: none; background: none; }
+    .nav-item .nav-icon { font-size: 1.3rem; }
+    .nav-item.active { color: #a855f7; }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 500; align-items: flex-end; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: #13111c; border-radius: 24px 24px 0 0; padding: 28px 24px 40px; width: 100%; max-width: 500px; }
+    .modal-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 20px; }
+    .file-drop { border: 2px dashed rgba(168,85,247,0.4); border-radius: 14px; padding: 32px 20px; text-align: center; cursor: pointer; transition: border-color 0.2s; margin-bottom: 16px; }
+    .file-drop:hover { border-color: #a855f7; }
+    .file-drop-icon { font-size: 2.5rem; margin-bottom: 8px; }
+    .file-drop p { color: #888; font-size: 0.9rem; }
+    .file-drop p span { color: #a855f7; font-weight: 600; }
+    .upload-form .form-group { margin-bottom: 14px; }
+    .upload-form input, .upload-form select { width: 100%; padding: 11px 14px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: #fff; font-size: 0.9rem; outline: none; }
+    .upload-form select option { background: #13111c; }
+    .modal-close { position: absolute; top: 20px; right: 20px; background: none; border: none; color: #888; font-size: 1.5rem; cursor: pointer; }
+    #profile-panel { display: none; position: fixed; inset: 0; background: #0a0a0f; z-index: 400; flex-direction: column; padding: 24px 20px; }
+    .panel-header { display: flex; align-items: center; gap: 14px; margin-bottom: 30px; }
+    .btn-back { background: none; border: none; color: #888; font-size: 1.4rem; cursor: pointer; }
+    .panel-title { font-size: 1.1rem; font-weight: 700; }
+    .profile-avatar { width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, #a855f7, #ec4899); display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; margin: 0 auto 12px; }
+    .profile-email { text-align: center; color: #888; font-size: 0.9rem; margin-bottom: 30px; }
+    .btn-logout { width: 100%; padding: 13px; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); border-radius: 12px; color: #ef4444; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+    #toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: rgba(30,20,50,0.95); color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 0.85rem; z-index: 999; opacity: 0; transition: opacity 0.3s; pointer-events: none; border: 1px solid rgba(168,85,247,0.3); }
+    #toast.show { opacity: 1; }
+    .empty-state { text-align: center; padding: 40px 20px; color: #555; }
+    .empty-state .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+    audio { display: none; }
+  </style>
+</head>
+<body>
+<div id="auth-screen">
+  <div class="logo">Y3N3R-MUSIC</div>
+  <div class="logo-sub">Tu música, tu mundo 🎵</div>
+  <div class="auth-card">
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">Iniciar sesión</button>
+      <button class="auth-tab" onclick="switchTab('register')">Registrarse</button>
+    </div>
+    <div id="tab-login">
+      <div class="form-group"><label>Correo electrónico</label><input type="email" id="login-email" placeholder="tu@correo.com"/></div>
+      <div class="form-group"><label>Contraseña</label><input type="password" id="login-password" placeholder="••••••••"/></div>
+      <button class="btn-primary" onclick="loginEmail()">Entrar</button>
+      <div class="divider">— o —</div>
+      <button class="btn-google" onclick="loginGoogle()"><span>🌐</span> Continuar con Google</button>
+      <div class="forgot-link"><a onclick="showForgot()">¿Olvidaste tu contraseña?</a></div>
+    </div>
+    <div id="tab-register" style="display:none">
+      <div class="form-group"><label>Nombre</label><input type="text" id="reg-name" placeholder="Tu nombre"/></div>
+      <div class="form-group"><label>Correo electrónico</label><input type="email" id="reg-email" placeholder="tu@correo.com"/></div>
+      <div class="form-group"><label>Contraseña</label><input type="password" id="reg-password" placeholder="Mínimo 6 caracteres"/></div>
+      <button class="btn-primary" onclick="registerEmail()">Crear cuenta</button>
+      <div class="divider">— o —</div>
+      <button class="btn-google" onclick="loginGoogle()"><span>🌐</span> Continuar con Google</button>
+    </div>
+    <div id="tab-forgot" style="display:none">
+      <div class="form-group"><label>Correo electrónico</label><input type="email" id="forgot-email" placeholder="tu@correo.com"/></div>
+      <button class="btn-primary" onclick="sendReset()">Enviar enlace</button>
+      <div class="forgot-link"><a onclick="switchTab('login')">← Volver</a></div>
+    </div>
+    <div id="auth-msg" class="auth-msg"></div>
+  </div>
+</div>
+<div id="app-screen">
+  <div class="header">
+    <div class="header-logo">Y3N3R</div>
+    <div class="avatar" id="user-avatar" onclick="showProfile()">Y</div>
+  </div>
+  <div class="search-bar">
+    <div class="search-input-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" placeholder="Buscar canciones, artistas..." id="search-input" oninput="filterSongs()"/>
+    </div>
+  </div>
+  <div id="home-tab">
+    <div class="section">
+      <div class="section-title">Categorías</div>
+      <div class="categories">
+        <div class="category-chip active" onclick="filterCategory('Todos')">🎵 Todos</div>
+        <div class="category-chip" onclick="filterCategory('Pop')">🎤 Pop</div>
+        <div class="category-chip" onclick="filterCategory('Reggaeton')">🔥 Reggaeton</div>
+        <div class="category-chip" onclick="filterCategory('Rap')">🎙️ Rap</div>
+        <div class="category-chip" onclick="filterCategory('Rock')">🎸 Rock</div>
+        <div class="category-chip" onclick="filterCategory('Electrónica')">🎧 Electrónica</div>
+        <div class="category-chip" onclick="filterCategory('Salsa')">💃 Salsa</div>
+        <div class="category-chip" onclick="filterCategory('Balada')">🎶 Balada</div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">Álbumes <span class="see-all" onclick="showTab('albums-tab')">Ver todos</span></div>
+      <div class="albums-row" id="albums-row"><p style="color:#555;font-size:0.85rem;padding:10px 0">Sin álbumes aún</p></div>
+    </div>
+    <div class="section">
+      <div class="section-title">Todas las canciones</div>
+      <div class="songs-grid" id="songs-list">
+        <div class="empty-state"><div class="empty-icon">🎵</div><p>No hay canciones aún</p><p style="font-size:0.8rem;margin-top:6px">¡Sube la primera!</p></div>
+      </div>
+    </div>
+    <button class="upload-btn" onclick="openUpload()">➕ Subir música</button>
+  </div>
+  <div id="albums-tab" style="display:none">
+    <div class="section">
+      <div class="section-title">Todos los Álbumes</div>
+      <div id="albums-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px"></div>
+    </div>
+  </div>
+  <div id="downloads-tab" style="display:none">
+    <div class="section">
+      <div class="section-title">Descargas</div>
+      <div class="songs-grid" id="downloads-list">
+        <div class="empty-state"><div class="empty-icon">⬇️</div><p>No hay descargas aún</p></div>
+      </div>
+    </div>
+  </div>
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="showTab('home-tab',this)"><span class="nav-icon">🏠</span>Inicio</button>
+    <button class="nav-item" onclick="showTab('albums-tab',this)"><span class="nav-icon">💿</span>Álbumes</button>
+    <button class="nav-item" onclick="openUpload()"><span class="nav-icon">➕</span>Subir</button>
+    <button class="nav-item" onclick="showTab('downloads-tab',this)"><span class="nav-icon">⬇️</span>Descargas</button>
+    <button class="nav-item" onclick="showProfile()"><span class="nav-icon">👤</span>Perfil</button>
+  </nav>
+</div>
+<div id="player">
+  <div class="player-info">
+    <div class="player-thumb" id="player-thumb">🎵</div>
+    <div class="player-text">
+      <div class="player-title" id="player-title">-</div>
+      <div class="player-artist" id="player-artist">-</div>
+    </div>
+  </div>
+  <div class="progress-bar">
+    <div class="progress-track" onclick="seekAudio(event)"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="progress-times"><span id="time-current">0:00</span><span id="time-total">0:00</span></div>
+  </div>
+  <div class="player-controls">
+    <button class="ctrl-btn" onclick="prevSong()">⏮</button>
+    <button class="ctrl-btn play" id="play-btn" onclick="togglePlay()">▶</button>
+    <button class="ctrl-btn" onclick="nextSong()">⏭</button>
+  </div>
+</div>
+<div class="modal-overlay" id="upload-modal">
+  <div class="modal" style="position:relative">
+    <button class="modal-close" onclick="closeUpload()">✕</button>
+    <div class="modal-title">🎵 Subir música</div>
+    <div class="file-drop" onclick="document.getElementById('audio-file').click()">
+      <div class="file-drop-icon">🎵</div>
+      <p><span>Toca para elegir</span> tu archivo de audio</p>
+      <p style="margin-top:6px;font-size:0.8rem" id="file-name">MP3, WAV, OGG, M4A</p>
+    </div>
+    <input type="file" id="audio-file" accept="audio/*" style="display:none" onchange="onFileSelect(event)"/>
+    <div class="upload-form">
+      <div class="form-group"><input type="text" id="up-title" placeholder="Título de la canción *"/></div>
+      <div class="form-group"><input type="text" id="up-artist" placeholder="Artista"/></div>
+      <div class="form-group"><input type="text" id="up-album" placeholder="Álbum (opcional)"/></div>
+      <div class="form-group">
+        <select id="up-category">
+          <option value="">Categoría</option>
+          <option>Pop</option><option>Reggaeton</option><option>Rap</option>
+          <option>Rock</option><option>Electrónica</option><option>Salsa</option><option>Balada</option>
+        </select>
+      </div>
+      <button class="btn-primary" onclick="uploadSong()" id="upload-submit-btn">⬆️ Subir canción</button>
+    </div>
+  </div>
+</div>
+<div id="profile-panel">
+  <div class="panel-header">
+    <button class="btn-back" onclick="hideProfile()">←</button>
+    <div class="panel-title">Mi perfil</div>
+  </div>
+  <div class="profile-avatar" id="profile-avatar">Y</div>
+  <div class="profile-email" id="profile-email">usuario@correo.com</div>
+  <button class="btn-logout" onclick="logout()">Cerrar sesión</button>
+</div>
+<div id="toast"></div>
+<audio id="audio-player"></audio>
+<script>
+const SUPABASE_URL='https://tjbcnjxrstxpgqxarknx.supabase.co';
+const SUPABASE_KEY='sb_publishable_egOkq4lgyq6uiWgouHDc2g_9hFi3smb';
+const {createClient}=supabase;
+const sb=createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser=null,songs=[],filteredSongs=[],currentSongIndex=-1,currentCategory='Todos';
+const audio=document.getElementById('audio-player');
+sb.auth.onAuthStateChange((event,session)=>{if(session){currentUser=session.user;showApp();loadSongs();}else{currentUser=null;showAuth();}});
+function switchTab(tab){['login','register','forgot'].forEach(t=>document.getElementById('tab-'+t).style.display='none');document.getElementById('tab-'+tab).style.display='block';document.querySelectorAll('.auth-tab').forEach((t,i)=>t.classList.toggle('active',(tab==='login'&&i===0)||(tab==='register'&&i===1)));clearMsg();}
+function showForgot(){['login','register','forgot'].forEach(t=>document.getElementById('tab-'+t).style.display='none');document.getElementById('tab-forgot').style.display='block';document.querySelectorAll('.auth-tab').forEach(t=>t.classList.remove('active'));}
+async function loginEmail(){const email=document.getElementById('login-email').value.trim(),pass=document.getElementById('login-password').value;if(!email||!pass)return showMsg('Completa todos los campos','error');const{error}=await sb.auth.signInWithPassword({email,password:pass});if(error)showMsg(error.message,'error');}
+async function registerEmail(){const name=document.getElementById('reg-name').value.trim(),email=document.getElementById('reg-email').value.trim(),pass=document.getElementById('reg-password').value;if(!name||!email||!pass)return showMsg('Completa todos los campos','error');if(pass.length<6)return showMsg('La contraseña debe tener mínimo 6 caracteres','error');const{error}=await sb.auth.signUp({email,password:pass,options:{data:{full_name:name}}});if(error)showMsg(error.message,'error');else showMsg('¡Cuenta creada! Revisa tu correo para confirmar.','success');}
+async function loginGoogle(){const{error}=await sb.auth.signInWithOAuth({provider:'google'});if(error)showMsg(error.message,'error');}
+async function sendReset(){const email=document.getElementById('forgot-email').value.trim();if(!email)return showMsg('Ingresa tu correo','error');const{error}=await sb.auth.resetPasswordForEmail(email);if(error)showMsg(error.message,'error');else showMsg('¡Enlace enviado! Revisa tu correo.','success');}
+function showMsg(msg,type){const el=document.getElementById('auth-msg');el.textContent=msg;el.className='auth-msg '+type;}
+function clearMsg(){document.getElementById('auth-msg').textContent='';}
+function showApp(){document.getElementById('auth-screen').style.display='none';document.getElementById('app-screen').style.display='flex';document.getElementById('app-screen').style.flexDirection='column';const email=currentUser.email||'';const initial=(currentUser.user_metadata?.full_name||email)[0].toUpperCase();document.getElementById('user-avatar').textContent=initial;document.getElementById('profile-avatar').textContent=initial;document.getElementById('profile-email').textContent=email;}
+function showAuth(){document.getElementById('auth-screen').style.display='flex';document.getElementById('app-screen').style.display='none';}
+async function logout(){await sb.auth.signOut();hideProfile();}
+function showTab(tabId,navBtn){['home-tab','albums-tab','downloads-tab'].forEach(t=>{document.getElementById(t).style.display=t===tabId?'block':'none';});if(navBtn){document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));navBtn.classList.add('active');}if(tabId==='albums-tab')renderAlbums();if(tabId==='downloads-tab')renderDownloads();}
+function showProfile(){document.getElementById('profile-panel').style.display='flex';document.getElementById('profile-panel').style.flexDirection='column';}
+function hideProfile(){document.getElementById('profile-panel').style.display='none';}
+async function loadSongs(){const{data,error}=await sb.from('songs').select('*').order('created_at',{ascending:false});if(error){console.error(error);return;}songs=data||[];filteredSongs=[...songs];renderSongs(filteredSongs);renderAlbumsRow();}
+function renderSongs(list){const container=document.getElementById('songs-list');if(!list.length){container.innerHTML='<div class="empty-state"><div class="empty-icon">🎵</div><p>No hay canciones aún</p><p style="font-size:0.8rem;margin-top:6px">¡Sube la primera!</p></div>';return;}container.innerHTML=list.map(s=>`<div class="song-card \({currentSongIndex===songs.indexOf(s)?'active':''}" onclick="playSong(\){songs.indexOf(s)})"><div class="song-thumb">\({s.cover_url?`<img src="\){s.cover_url}" onerror="this.parentElement.textContent='🎵'"/>`:'🎵'}</div><div class="song-info"><div class="song-title">\({s.title}</div><div class="song-artist">\){s.artist||'Artista desconocido'}\({s.category?' · '+s.category:''}</div></div><div class="song-actions"><button class="btn-download" onclick="event.stopPropagation();downloadSong('\){s.audio_url}','${s.title}')" title="Descargar">⬇️</button></div></div>`).join('');}
+function filterSongs(){const q=document.getElementById('search-input').value.toLowerCase();let result=songs;if(currentCategory!=='Todos')result=result.filter(s=>s.category===currentCategory);if(q)result=result.filter(s=>s.title.toLowerCase().includes(q)||(s.artist||'').toLowerCase().includes(q));filteredSongs=result;renderSongs(filteredSongs);}
+function filterCategory(cat){currentCategory=cat;document.querySelectorAll('.category-chip').forEach(c=>{c.classList.toggle('active',c.textContent.includes(cat)||(cat==='Todos'&&c.textContent.includes('Todos')));});filterSongs();}
+function renderAlbumsRow(){const albums={};songs.forEach(s=>{if(s.album)albums[s.album]=albums[s.album]||{name:s.album,artist:s.artist,cover:s.cover_url};});const container=document.getElementById('albums-row');const list=Object.values(albums);if(!list.length){container.innerHTML='<p style="color:#555;font-size:0.85rem;padding:10px 0">Sin álbumes aún</p>';return;}container.innerHTML=list.map(a=>`<div class="album-card" onclick="filterAlbum('\({a.name}')"><div class="album-cover">\){a.cover?`<img src="\({a.cover}" onerror="this.parentElement.textContent='💿'"/>`:'💿'}</div><div class="album-name">\){a.name}</div><div class="album-artist">${a.artist||''}</div></div>`).join('');}
+function renderAlbums(){const albums={};songs.forEach(s=>{if(s.album){albums[s.album]=albums[s.album]||{name:s.album,artist:s.artist,cover:s.cover_url,count:0};albums[s.album].count++;}});const container=document.getElementById('albums-grid');const list=Object.values(albums);if(!list.length){container.innerHTML='<div class="empty-state" style="grid-column:span 2"><div class="empty-icon">💿</div><p>Sin álbumes aún</p></div>';return;}container.innerHTML=list.map(a=>`<div class="album-card" style="width:100%" onclick="filterAlbum('\({a.name}')"><div class="album-cover" style="width:100%;height:160px">\){a.cover?`<img src="\({a.cover}" onerror="this.parentElement.textContent='💿'"/>`:'💿'}</div><div class="album-name">\){a.name}</div><div class="album-artist">\({a.artist||''} · \){a.count} canciones</div></div>`).join('');}
+function filterAlbum(album){showTab('home-tab');document.querySelectorAll('.nav-item')[0].click();document.getElementById('search-input').value=album;currentCategory='Todos';document.querySelectorAll('.category-chip').forEach(c=>c.classList.remove('active'));document.querySelectorAll('.category-chip')[0].classList.add('active');filteredSongs=songs.filter(s=>s.album===album);renderSongs(filteredSongs);}
+function playSong(index){currentSongIndex=index;const song=songs[index];if(!song)return;document.getElementById('player').style.display='block';document.getElementById('player-title').textContent=song.title;document.getElementById('player-artist').textContent=song.artist||'Artista desconocido';const thumb=document.getElementById('player-thumb');thumb.innerHTML=song.cover_url?`<img src="${song.cover_url}" onerror="this.parentElement.textContent='🎵'"/>`:'🎵';audio.src=song.audio_url;audio.play();document.getElementById('play-btn').textContent='⏸';renderSongs(filteredSongs);if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:song.title,artist:song.artist||'Artista desconocido',album:song.album||'Y3N3R-MUSIC'});navigator.mediaSession.setActionHandler('play',()=>{audio.play();document.getElementById('play-btn').textContent='⏸';});navigator.mediaSession.setActionHandler('pause',()=>{audio.pause();document.getElementById('play-btn').textContent='▶';});navigator.mediaSession.setActionHandler('previoustrack',prevSong);navigator.mediaSession.setActionHandler('nexttrack',nextSong);}}
+function togglePlay(){if(audio.paused){audio.play();document.getElementById('play-btn').textContent='⏸';}else{audio.pause();document.getElementById('play-btn').textContent='▶';}}
+function nextSong(){if(currentSongIndex<songs.length-1)playSong(currentSongIndex+1);}
+function prevSong(){if(currentSongIndex>0)playSong(currentSongIndex-1);else audio.currentTime=0;}
+audio.addEventListener('ended',nextSong);
+audio.addEventListener('timeupdate',()=>{if(!audio.duration)return;const pct=(audio.currentTime/audio.duration)*100;document.getElementById('progress-fill').style.width=pct+'%';document.getElementById('time-current').textContent=fmtTime(audio.currentTime);document.getElementById('time-total').textContent=fmtTime(audio.duration);});
+function seekAudio(e){const rect=e.currentTarget.getBoundingClientRect();const pct=(e.clientX-rect.left)/rect.width;audio.currentTime=pct*audio.duration;}
+function fmtTime(s){const m=Math.floor(s/60),sec=Math.floor(s%60);return `\({m}:\){sec.toString().padStart(2,'0')}`;}
+let selectedFile=null;
+function openUpload(){document.getElementById('upload-modal').classList.add('open');}
+function closeUpload(){document.getElementById('upload-modal').classList.remove('open');selectedFile=null;document.getElementById('file-name').textContent='MP3, WAV, OGG, M4A';document.getElementById('up-title').value='';document.getElementById('up-artist').value='';document.getElementById('up-album').value='';document.getElementById('up-category').value='';}
+function onFileSelect(e){const file=e.target.files[0];if(!file)return;selectedFile=file;document.getElementById('file-name').textContent='✅ '+file.name;if(!document.getElementById('up-title').value)document.getElementById('up-title').value=file.name.replace(/\.[^/.]+$/,'');}
+async function uploadSong(){if(!selectedFile)return toast('Elige un archivo de audio');const title=document.getElementById('up-title').value.trim();if(!title)return toast('Pon un título a la canción');const btn=document.getElementById('upload-submit-btn');btn.textContent='⏳ Subiendo...';btn.disabled=true;try{const ext=selectedFile.name.split('.').pop();const filename=`\({currentUser.id}_\){Date.now()}.${ext}`;const{error:uploadError}=await sb.storage.from('musicas').upload(filename,selectedFile,{cacheControl:'3600',upsert:false});if(uploadError)throw uploadError;const{data:urlData}=sb.storage.from('musicas').getPublicUrl(filename);const audioUrl=urlData.publicUrl;const{error:dbError}=await sb.from('songs').insert({title,artist:document.getElementById('up-artist').value.trim()||null,album:document.getElementById('up-album').value.trim()||null,category:document.getElementById('up-category').value||null,audio_url:audioUrl,user_id:currentUser.id});if(dbError)throw dbError;toast('🎵 ¡Canción subida!');closeUpload();loadSongs();}catch(e){toast('Error: '+e.message);}finally{btn.textContent='⬆️ Subir canción';btn.disabled=false;}}
+async function downloadSong(url,title){toast('⬇️ Descargando...');try{const res=await fetch(url);const blob=await res.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=title+'.mp3';a.click();toast('✅ Descargado');saveDownload({title,url});}catch(e){toast('Error al descargar');}}
+function saveDownload(song){const dl=JSON.parse(localStorage.getItem('downloads')||'[]');if(!dl.find(d=>d.url===song.url)){dl.push(song);localStorage.setItem('downloads',JSON.stringify(dl));}}
+function renderDownloads(){const dl=JSON.parse(localStorage.getItem('downloads')||'[]');const container=document.getElementById('downloads-list');if(!dl.length){container.innerHTML='<div class="empty-state"><div class="empty-icon">⬇️</div><p>No hay descargas aún</p></div>';return;}container.innerHTML=dl.map(s=>`<div class="song-card" onclick="playUrl('\({s.url}','\){s.title}')"><div class="song-thumb">🎵</div><div class="song-info"><div class="song-title">${s.title}</div><div class="song-artist">Descargado</div></div></div>`).join('');}
+function playUrl(url,title){document.getElementById('player').style.display='block';document.getElementById('player-title').textContent=title;document.getElementById('player-artist').textContent='Descargado';document.getElementById('player-thumb').textContent='🎵';audio.src=url;audio.play();document.getElementById('play-btn').textContent='⏸';}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+</script>
+</body>
+</html>
